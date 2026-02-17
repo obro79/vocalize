@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-outfit), system-ui, sans-serif;
+
+  /* Custom Colors Extension - "Refined/Mineral" Palette */
+  /* Replaces electric teal with a calmer Sage/Mineral tone */
+  --color-teal-400: #94B8B8;
+  /* Muted Mineral */
+  --color-teal-500: #5F9EA0;
+  /* Deep Cadet Blue */
+  --color-amber-400: #E2E8F0;
+  /* Replaced Amber with Slate-200 for subtle highlights (silver) */
+  --color-slate-950: #0F172A;
+  /* Slate-900 (slightly lighter than pure black-blue for softer contrast) */
+}
+
+/* Global Base Styles */
+body {
+  background-color: var(--color-slate-950);
+  color: #F8FAFC;
+}
+
+/* Smooth Scrolling */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0F172A;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #475569;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94B8B8;
+}

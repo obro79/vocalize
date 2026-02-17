@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pitch Trainer</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --border: #1e1e2e;
+    --accent: #7fff6e;
+    --accent2: #ff6b6b;
+    --accent3: #6eb5ff;
+    --text: #e8e8f0;
+    --muted: #555570;
+    --sharp: #ffcc44;
+    --flat: #ff6b6b;
+    --perfect: #7fff6e;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px;
+    overflow-x: hidden;
+  }
+
+  /* Subtle grid bg */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(127,255,110,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(127,255,110,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 680px;
+    position: relative;
+    z-index: 1;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(2rem, 6vw, 3rem);
+    letter-spacing: -0.02em;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  /* START SCREEN */
+  #start-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    padding: 40px 0;
+  }
+
+  .start-desc {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.85rem;
+    line-height: 1.7;
+    max-width: 400px;
+  }
+
+  .btn {
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    padding: 14px 36px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: all 0.15s;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  }
+
+  .btn:hover { background: #a0ff92; transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    clip-path: none;
+    padding: 10px 24px;
+    font-size: 0.85rem;
+  }
+  .btn-secondary:hover { background: rgba(127,255,110,0.08); transform: none; }
+
+  /* MAIN TRAINER */
+  #trainer { display: none; }
+
+  /* Target note display */
+  .target-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 28px 24px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .target-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+  }
+
+  .target-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .target-note {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(3rem, 12vw, 5rem);
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  .target-freq {
+    color: var(--muted);
+    font-size: 0.75rem;
+    margin-top: 4px;
+  }
+
+  .target-hint {
+    margin-top: 12px;
+    font-size: 0.8rem;
+    color: var(--text);
+    opacity: 0.6;
+    font-style: italic;
+  }
+
+  /* Pitch meter */
+  .meter-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  .meter-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .live-note {
+    font-family: 'Syne', sans-serif;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text);
+    transition: color 0.1s;
+  }
+
+  /* Cents deviation bar */
+  .cents-bar-wrap {
+    margin: 16px 0;
+    position: relative;
+  }
+
+  .cents-track {
+    height: 12px;
+    background: var(--border);
+    border-radius: 2px;
+    position: relative;
+    overflow: visible;
+  }
+
+  .cents-center {
+    position: absolute;
+    left: 50%;
+    top: -4px;
+    bottom: -4px;
+    width: 2px;
+    background: var(--muted);
+    transform: translateX(-50%);
+  }
+
+  .cents-fill {
+    position: absolute;
+    top: 0; bottom: 0;
+    background: var(--muted);
+    transition: all 0.08s;
+    border-radius: 2px;
+  }
+
+  .cents-needle {
+    position: absolute;
+    top: -6px;
+    width: 4px;
+    height: 24px;
+    background: var(--accent);
+    border-radius: 2px;
+    transform: translateX(-50%);
+    transition: left 0.08s, background 0.2s;
+    box-shadow: 0 0 8px currentColor;
+  }
+
+  .cents-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.65rem;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* Status feedback */
+  .status-box {
+    text-align: center;
+    padding: 16px;
+    margin-bottom: 20px;
+    border: 1px solid var(--border);
+    transition: all 0.2s;
+  }
+
+  .status-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    transition: color 0.2s;
+  }
+
+  .status-cents {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* Waveform visualizer */
+  #waveform {
+    width: 100%;
+    height: 60px;
+    margin-bottom: 20px;
+    opacity: 0.6;
+  }
+
+  /* Progress / streak */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 14px;
+    text-align: center;
+  }
+
+  .stat-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .stat-lbl {
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .mode-select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    padding: 10px 14px;
+    cursor: pointer;
+    flex: 1;
+  }
+
+  .mode-select option { background: var(--surface); }
+
+  /* Hold indicator */
+  .hold-ring {
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    border: 3px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    position: relative;
+    transition: border-color 0.2s;
+  }
+
+  .hold-ring svg {
+    position: absolute;
+    top: -3px; left: -3px;
+    width: 86px; height: 86px;
+    transform: rotate(-90deg);
+  }
+
+  .hold-ring circle {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 3;
+    stroke-dasharray: 264;
+    stroke-dashoffset: 264;
+    transition: stroke-dashoffset 0.05s linear;
+    stroke-linecap: round;
+  }
+
+  .hold-count {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  /* Success flash */
+  @keyframes flash {
+    0% { background: rgba(127,255,110,0.15); }
+    100% { background: transparent; }
+  }
+
+  .flash { animation: flash 0.4s ease-out; }
+
+  /* History */
+  .history {
+    margin-top: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .history-header {
+    padding: 10px 16px;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .history-items {
+    display: flex;
+    flex-direction: column;
+    max-height: 180px;
+    overflow-y: auto;
+  }
+
+  .history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 16px;
+    font-size: 0.78rem;
+    border-bottom: 1px solid rgba(30,30,46,0.5);
+    animation: slideIn 0.2s ease-out;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .history-note { font-weight: 700; }
+  .history-result { font-size: 0.7rem; }
+  .hist-perfect { color: var(--perfect); }
+  .hist-close { color: var(--sharp); }
+  .hist-miss { color: var(--flat); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border); }
+
+  /* Mic permission error */
+  .error-box {
+    background: rgba(255,107,107,0.1);
+    border: 1px solid var(--accent2);
+    padding: 16px;
+    font-size: 0.8rem;
+    color: var(--accent2);
+    margin-bottom: 20px;
+    display: none;
+  }
+
+  /* Play button */
+  .play-btn {
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .play-btn:hover { background: rgba(127,255,110,0.1); transform: scale(1.08); }
+  .play-btn:active { transform: scale(0.95); }
+  .play-btn.playing {
+    background: rgba(127,255,110,0.15);
+    border-color: var(--accent);
+    box-shadow: 0 0 12px rgba(127,255,110,0.3);
+  }
+  .play-btn svg { width: 18px; height: 18px; fill: var(--accent); }
+
+  .target-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .target-top-left { flex: 1; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>PITCH TRAINER</h1>
+    <div class="subtitle">12-week voice program · real-time feedback</div>
+  </header>
+
+  <!-- START SCREEN -->
+  <div id="start-screen">
+    <div class="start-desc">
+      Sing the target note and see exactly how close you are — in real time.<br><br>
+      The meter shows your pitch deviation in cents (100 cents = 1 semitone). Get within ±15 cents and hold it.
+    </div>
+    <button class="btn" onclick="startTrainer()">ENABLE MIC & START</button>
+  </div>
+
+  <!-- MAIN TRAINER -->
+  <div id="trainer">
+
+    <div class="error-box" id="error-box">
+      Microphone access denied. Please allow mic access and reload.
+    </div>
+
+    <!-- Stats row -->
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-val" id="stat-score">0</div>
+        <div class="stat-lbl">Score</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="stat-streak">0</div>
+        <div class="stat-lbl">Streak</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="stat-accuracy">—</div>
+        <div class="stat-lbl">Best (¢)</div>
+      </div>
+    </div>
+
+    <!-- Target note -->
+    <div class="target-card">
+      <div class="target-top">
+        <div class="target-top-left">
+          <div class="target-label">Target Note</div>
+          <div class="target-note" id="target-note">C4</div>
+          <div class="target-freq" id="target-freq">261.6 Hz</div>
+        </div>
+        <button class="play-btn" id="play-btn" onclick="togglePlayNote()" title="Play target note">
+          <svg id="play-icon" viewBox="0 0 24 24"><polygon points="6,3 20,12 6,21"/></svg>
+          <svg id="stop-icon" viewBox="0 0 24 24" style="display:none"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+        </button>
+      </div>
+      <div class="target-hint" id="target-hint">Middle C — a comfortable note for most voices</div>
+    </div>
+
+    <!-- Hold ring -->
+    <div class="hold-ring" id="hold-ring">
+      <svg viewBox="0 0 86 86">
+        <circle id="hold-circle" cx="43" cy="43" r="42"/>
+      </svg>
+      <div class="hold-count" id="hold-count">0s</div>
+    </div>
+
+    <!-- Live pitch display -->
+    <div class="meter-card">
+      <div class="meter-label">
+        <span>Your Voice</span>
+        <span class="live-note" id="live-note">—</span>
+      </div>
+
+      <div class="cents-bar-wrap">
+        <div class="cents-track">
+          <div class="cents-center"></div>
+          <div class="cents-fill" id="cents-fill"></div>
+          <div class="cents-needle" id="cents-needle" style="left:50%"></div>
+        </div>
+        <div class="cents-labels">
+          <span>-50¢ flat</span>
+          <span>in tune</span>
+          <span>+50¢ sharp</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Status -->
+    <div class="status-box" id="status-box">
+      <div class="status-text" id="status-text">Waiting for voice...</div>
+      <div class="status-cents" id="status-cents"></div>
+    </div>
+
+    <!-- Waveform -->
+    <canvas id="waveform"></canvas>
+
+    <!-- Controls -->
+    <div class="controls" style="margin-bottom:16px;">
+      <select class="mode-select" id="mode-select" onchange="changeMode()">
+        <option value="free">Free Practice</option>
+        <option value="scale">C Major Scale</option>
+        <option value="random">Random Notes</option>
+        <option value="choir">Choir Range</option>
+      </select>
+      <button class="btn btn-secondary" onclick="nextNote()">Next Note →</button>
+      <button class="btn btn-secondary" onclick="resetStats()">Reset</button>
+    </div>
+
+    <!-- History -->
+    <div class="history">
+      <div class="history-header">Recent Attempts</div>
+      <div class="history-items" id="history-items">
+        <div class="placeholder" style="padding:12px 16px; color:var(--muted); font-size:0.78rem;">Attempts will appear here...</div>
+      </div>
+    </div>
+
+  </div><!-- end #trainer -->
+</div>
+
+<script>
+// ─── Note data ───────────────────────────────────────────────────────────────
+const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+
+const NOTE_HINTS = {
+  'C4': 'Middle C — great starting point',
+  'D4': 'Step up from Middle C',
+  'E4': 'Third of C major scale',
+  'F4': 'Fourth — slightly tricky transition',
+  'G4': 'Fifth — naturally resonant',
+  'A4': '440 Hz concert pitch',
+  'B4': 'Leading tone — wants to resolve up',
+  'C5': 'One octave above Middle C',
+  'A3': 'Lower register — warm tone',
+  'B3': 'Just below Middle C',
+  'D5': 'Upper range — bright and clear',
+  'G3': 'Low G — chest voice territory',
+  'D3': 'Deep D — grounding note',
+  'E3': 'Low E — rich resonance',
+  'F3': 'Low F — full body tone',
+};
+
+const SCALES = {
+  'scale': ['C4','D4','E4','F4','G4','A4','B4','C5'],
+  'choir': ['A3','B3','C4','D4','E4','F4','G4','A4','B4','C5','D5'],
+  'random': ['C4','D4','E4','F4','G4','A4','B4','C5','A3','G3','D3','E3','F3'],
+  'free': ['C4'],
+};
+
+function noteToFreq(note, octave) {
+  const semitone = NOTE_NAMES.indexOf(note);
+  const n = (octave - 4) * 12 + semitone - 9; // relative to A4
+  return 440 * Math.pow(2, n / 12);
+}
+
+function parseNote(noteStr) {
+  const match = noteStr.match(/^([A-G]#?)(\d)$/);
+  if (!match) return null;
+  return { note: match[1], octave: parseInt(match[2]) };
+}
+
+function freqToNoteInfo(freq) {
+  if (!freq || freq < 60) return null;
+  const semitones = 12 * Math.log2(freq / 440);
+  const rounded = Math.round(semitones);
+  const cents = (semitones - rounded) * 100;
+  const noteIdx = ((rounded + 9) % 12 + 12) % 12;
+  const octave = Math.floor((rounded + 9) / 12) + 4;
+  return {
+    name: NOTE_NAMES[noteIdx] + octave,
+    note: NOTE_NAMES[noteIdx],
+    octave,
+    cents: Math.round(cents * 10) / 10,
+    freq
+  };
+}
+
+// ─── State ────────────────────────────────────────────────────────────────────
+let audioCtx, analyser, source, dataArray, waveArray;
+let sampleRate;
+let animFrame;
+let currentMode = 'free';
+let scaleIndex = 0;
+let targetNoteStr = 'C4';
+let targetFreq = noteToFreq('C', 4);
+let score = 0, streak = 0, bestCents = null;
+let holdStart = null, holdDuration = 0;
+let lastGoodTime = 0;
+let attempts = [];
+let canvas, canvasCtx;
+let toneOsc = null, toneGain = null, toneIsPlaying = false;
+
+const HOLD_REQUIRED = 2000; // ms to hold for success
+const PERFECT_CENTS = 15;
+const CLOSE_CENTS = 35;
+
+// ─── Audio setup ──────────────────────────────────────────────────────────────
+async function startTrainer() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    sampleRate = audioCtx.sampleRate;
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 4096;
+    analyser.smoothingTimeConstant = 0;
+
+    source = audioCtx.createMediaStreamSource(stream);
+    source.connect(analyser);
+
+    dataArray = new Float32Array(analyser.fftSize);
+    waveArray = new Uint8Array(analyser.fftSize);
+
+    document.getElementById('start-screen').style.display = 'none';
+    document.getElementById('trainer').style.display = 'block';
+
+    canvas = document.getElementById('waveform');
+    canvasCtx = canvas.getContext('2d');
+    canvas.width = canvas.offsetWidth * window.devicePixelRatio;
+    canvas.height = canvas.offsetHeight * window.devicePixelRatio;
+    canvas.style.width = '100%';
+
+    setTarget('C4');
+    tick();
+  } catch(e) {
+    document.getElementById('start-screen').style.display = 'none';
+    document.getElementById('trainer').style.display = 'block';
+    document.getElementById('error-box').style.display = 'block';
+  }
+}
+
+// ─── Pitch detection (autocorrelation) ────────────────────────────────────────
+function detectPitch() {
+  analyser.getFloatTimeDomainData(dataArray);
+  const buf = dataArray;
+  const n = buf.length;
+
+  // RMS check for silence
+  let rms = 0;
+  for (let i = 0; i < n; i++) rms += buf[i] * buf[i];
+  rms = Math.sqrt(rms / n);
+  if (rms < 0.008) return null;
+
+  // Autocorrelation
+  let best = -1, bestIdx = -1;
+  const minPeriod = Math.floor(sampleRate / 1200);
+  const maxPeriod = Math.floor(sampleRate / 50);
+
+  for (let lag = minPeriod; lag <= maxPeriod; lag++) {
+    let sum = 0;
+    for (let i = 0; i < n - lag; i++) sum += buf[i] * buf[i + lag];
+    if (sum > best) { best = sum; bestIdx = lag; }
+  }
+
+  if (bestIdx < 0) return null;
+
+  // Parabolic interpolation for sub-sample accuracy
+  const prev = bestIdx > 0 ? autocorr(buf, bestIdx - 1, n) : best;
+  const next = bestIdx < maxPeriod ? autocorr(buf, bestIdx + 1, n) : best;
+  const denom = prev - 2 * best + next;
+  if (denom === 0) return sampleRate / bestIdx;
+  const refined = bestIdx + 0.5 * (prev - next) / denom;
+
+  return sampleRate / refined;
+}
+
+function autocorr(buf, lag, n) {
+  let s = 0;
+  for (let i = 0; i < n - lag; i++) s += buf[i] * buf[i + lag];
+  return s;
+}
+
+// ─── Main loop ────────────────────────────────────────────────────────────────
+function tick() {
+  animFrame = requestAnimationFrame(tick);
+  const freq = detectPitch();
+  updateUI(freq);
+  drawWaveform();
+}
+
+function updateUI(freq) {
+  const info = freq ? freqToNoteInfo(freq) : null;
+  const liveEl = document.getElementById('live-note');
+  const needleEl = document.getElementById('cents-needle');
+  const fillEl = document.getElementById('cents-fill');
+  const statusText = document.getElementById('status-text');
+  const statusCents = document.getElementById('status-cents');
+  const statusBox = document.getElementById('status-box');
+  const holdCircle = document.getElementById('hold-circle');
+  const holdCount = document.getElementById('hold-count');
+
+  if (!info) {
+    liveEl.textContent = '—';
+    liveEl.style.color = 'var(--muted)';
+    needleEl.style.left = '50%';
+    needleEl.style.background = 'var(--muted)';
+    fillEl.style.width = '0';
+    statusText.textContent = 'Waiting for voice...';
+    statusText.style.color = 'var(--muted)';
+    statusCents.textContent = '';
+    holdStart = null;
+    holdCircle.style.strokeDashoffset = '264';
+    holdCount.textContent = '0s';
+    return;
+  }
+
+  // Cents deviation from target
+  const centsFromTarget = 1200 * Math.log2(info.freq / targetFreq);
+  const clampedCents = Math.max(-50, Math.min(50, centsFromTarget));
+  const pct = (clampedCents + 50) / 100; // 0..1
+
+  liveEl.textContent = info.name;
+  needleEl.style.left = (pct * 100) + '%';
+
+  // Fill bar
+  if (centsFromTarget > 0) {
+    fillEl.style.left = '50%';
+    fillEl.style.width = (pct - 0.5) * 100 + '%';
+    fillEl.style.right = 'auto';
+  } else {
+    fillEl.style.right = (1 - pct) * 100 - 50 + '%';
+    fillEl.style.left = 'auto';
+    fillEl.style.width = (0.5 - pct) * 100 + '%';
+  }
+
+  const absCents = Math.abs(centsFromTarget);
+  const isPerfect = absCents <= PERFECT_CENTS;
+  const isClose = absCents <= CLOSE_CENTS;
+
+  // Color
+  const color = isPerfect ? 'var(--perfect)' : isClose ? 'var(--sharp)' : 'var(--flat)';
+  needleEl.style.background = color;
+  needleEl.style.boxShadow = `0 0 10px ${isPerfect ? '#7fff6e' : isClose ? '#ffcc44' : '#ff6b6b'}`;
+  liveEl.style.color = color;
+  fillEl.style.background = color;
+
+  // Best cents
+  if (bestCents === null || absCents < bestCents) {
+    bestCents = Math.round(absCents * 10) / 10;
+    document.getElementById('stat-accuracy').textContent = bestCents + '¢';
+  }
+
+  // Status text
+  if (isPerfect) {
+    statusText.textContent = 'IN TUNE';
+    statusText.style.color = 'var(--perfect)';
+    statusCents.textContent = Math.round(centsFromTarget * 10) / 10 + ' cents — hold it!';
+    statusBox.style.borderColor = 'var(--perfect)';
+  } else if (isClose) {
+    const dir = centsFromTarget > 0 ? 'a touch sharp' : 'a touch flat';
+    statusText.textContent = dir.toUpperCase();
+    statusText.style.color = 'var(--sharp)';
+    statusCents.textContent = Math.round(centsFromTarget * 10) / 10 + ' cents off';
+    statusBox.style.borderColor = 'var(--sharp)';
+  } else {
+    const dir = centsFromTarget > 0 ? 'TOO SHARP' : 'TOO FLAT';
+    statusText.textContent = dir;
+    statusText.style.color = 'var(--flat)';
+    statusCents.textContent = Math.round(centsFromTarget * 10) / 10 + ' cents off';
+    statusBox.style.borderColor = 'var(--flat)';
+  }
+
+  // Hold logic
+  const now = Date.now();
+  if (isPerfect) {
+    if (!holdStart) holdStart = now;
+    holdDuration = now - holdStart;
+    const progress = Math.min(holdDuration / HOLD_REQUIRED, 1);
+    holdCircle.style.strokeDashoffset = 264 * (1 - progress);
+    holdCount.textContent = (holdDuration / 1000).toFixed(1) + 's';
+
+    if (holdDuration >= HOLD_REQUIRED) {
+      onSuccess(absCents);
+      holdStart = null;
+    }
+  } else {
+    if (holdStart && !isClose) {
+      holdStart = null;
+      holdCircle.style.strokeDashoffset = '264';
+      holdCount.textContent = '0s';
+    }
+  }
+}
+
+function onSuccess(cents) {
+  score += cents < 10 ? 10 : cents < 20 ? 7 : 5;
+  streak++;
+  document.getElementById('stat-score').textContent = score;
+  document.getElementById('stat-streak').textContent = streak;
+
+  // Flash
+  document.getElementById('status-box').classList.remove('flash');
+  void document.getElementById('status-box').offsetWidth;
+  document.getElementById('status-box').classList.add('flash');
+
+  // Log to history
+  addHistory(targetNoteStr, cents);
+
+  // Auto-advance in scale/random mode
+  if (currentMode !== 'free') {
+    setTimeout(nextNote, 800);
+  }
+}
+
+// ─── History ──────────────────────────────────────────────────────────────────
+function addHistory(note, cents) {
+  const container = document.getElementById('history-items');
+  if (container.querySelector('.placeholder')) container.innerHTML = '';
+
+  const item = document.createElement('div');
+  item.className = 'history-item';
+  const grade = cents < 10 ? 'hist-perfect' : cents < 25 ? 'hist-close' : 'hist-miss';
+  const label = cents < 10 ? 'Perfect' : cents < 25 ? 'Close' : 'Off';
+  item.innerHTML = `
+    <span class="history-note">${note}</span>
+    <span class="history-result ${grade}">${label} (${Math.round(cents)}¢)</span>
+  `;
+  container.insertBefore(item, container.firstChild);
+  if (container.children.length > 15) container.removeChild(container.lastChild);
+}
+
+// ─── Play reference tone ──────────────────────────────────────────────────────
+function togglePlayNote() {
+  if (toneIsPlaying) {
+    stopTone();
+  } else {
+    playTone(targetFreq);
+  }
+}
+
+function playTone(freq) {
+  // Use the existing audioCtx if available, otherwise create one for playback
+  const ctx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+  if (!audioCtx) audioCtx = ctx;
+
+  stopTone(); // clean up any previous tone
+
+  toneOsc = ctx.createOscillator();
+  toneGain = ctx.createGain();
+
+  toneOsc.type = 'sine';
+  toneOsc.frequency.setValueAtTime(freq, ctx.currentTime);
+
+  // Gentle fade in
+  toneGain.gain.setValueAtTime(0, ctx.currentTime);
+  toneGain.gain.linearRampToValueAtTime(0.25, ctx.currentTime + 0.08);
+
+  toneOsc.connect(toneGain);
+  toneGain.connect(ctx.destination);
+  toneOsc.start();
+  toneIsPlaying = true;
+
+  // Auto-stop after 2 seconds
+  toneOsc._timeout = setTimeout(() => stopTone(), 2000);
+
+  document.getElementById('play-btn').classList.add('playing');
+  document.getElementById('play-icon').style.display = 'none';
+  document.getElementById('stop-icon').style.display = 'block';
+}
+
+function stopTone() {
+  if (toneOsc) {
+    clearTimeout(toneOsc._timeout);
+    try {
+      const ctx = toneOsc.context;
+      toneGain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.05);
+      toneOsc.stop(ctx.currentTime + 0.06);
+    } catch(e) {}
+    toneOsc = null;
+    toneGain = null;
+  }
+  toneIsPlaying = false;
+  document.getElementById('play-btn').classList.remove('playing');
+  document.getElementById('play-icon').style.display = 'block';
+  document.getElementById('stop-icon').style.display = 'none';
+}
+
+// ─── Note management ─────────────────────────────────────────────────────────
+function setTarget(noteStr) {
+  stopTone();
+  targetNoteStr = noteStr;
+  const parsed = parseNote(noteStr);
+  if (!parsed) return;
+  targetFreq = noteToFreq(parsed.note, parsed.octave);
+  bestCents = null;
+  holdStart = null;
+  document.getElementById('hold-circle').style.strokeDashoffset = '264';
+  document.getElementById('hold-count').textContent = '0s';
+
+  document.getElementById('target-note').textContent = noteStr;
+  document.getElementById('target-freq').textContent = targetFreq.toFixed(1) + ' Hz';
+  document.getElementById('target-hint').textContent = NOTE_HINTS[noteStr] || ('Sing ' + noteStr + ' clearly and hold it');
+  document.getElementById('stat-accuracy').textContent = '—';
+}
+
+function nextNote() {
+  const pool = SCALES[currentMode];
+  if (currentMode === 'scale' || currentMode === 'choir') {
+    scaleIndex = (scaleIndex + 1) % pool.length;
+    setTarget(pool[scaleIndex]);
+  } else if (currentMode === 'free') {
+    // do nothing in free mode
+  } else {
+    const idx = Math.floor(Math.random() * pool.length);
+    setTarget(pool[idx]);
+  }
+}
+
+function changeMode() {
+  currentMode = document.getElementById('mode-select').value;
+  scaleIndex = 0;
+  const pool = SCALES[currentMode];
+  setTarget(pool[0]);
+}
+
+function resetStats() {
+  score = 0; streak = 0; bestCents = null;
+  document.getElementById('stat-score').textContent = '0';
+  document.getElementById('stat-streak').textContent = '0';
+  document.getElementById('stat-accuracy').textContent = '—';
+  document.getElementById('history-items').innerHTML = '<div class="placeholder" style="padding:12px 16px; color:var(--muted); font-size:0.78rem;">Attempts will appear here...</div>';
+}
+
+// ─── Waveform ─────────────────────────────────────────────────────────────────
+function drawWaveform() {
+  if (!waveArray || !canvasCtx) return;
+  analyser.getByteTimeDomainData(waveArray);
+  const W = canvas.width;
+  const H = canvas.height;
+  canvasCtx.clearRect(0, 0, W, H);
+  canvasCtx.strokeStyle = 'rgba(127,255,110,0.5)';
+  canvasCtx.lineWidth = 1.5 * window.devicePixelRatio;
+  canvasCtx.beginPath();
+  const sliceWidth = W / waveArray.length;
+  let x = 0;
+  for (let i = 0; i < waveArray.length; i++) {
+    const v = waveArray[i] / 128.0;
+    const y = (v * H) / 2;
+    i === 0 ? canvasCtx.moveTo(x, y) : canvasCtx.lineTo(x, y);
+    x += sliceWidth;
+  }
+  canvasCtx.stroke();
+}
+</script>
+</body>
+</html>
